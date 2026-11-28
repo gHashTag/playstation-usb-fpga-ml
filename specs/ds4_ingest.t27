@@ -1,0 +1,127 @@
+// SPDX-License-Identifier: Apache-2.0
+; DS4 Ingest Spec
+; Normalizes DualShock 4 USB HID input reports into t27 pipeline events.
+; Byte offsets per chrippa/ds4drv parse_report() (USB input report ID 0x01).
+; Source: https://github.com/chrippa/ds4drv/blob/master/ds4drv/device.py
+
+module DS4_Ingest;
+
+pub const DS4_STICK_CENTER : u8 = 128;
+pub const DS4_STICK_DEADZONE : u8 = 8;
+
+// Button masks (ds4drv buf[5] / buf[6])
+pub const DS4_BTN_CROSS_MASK : u8 = 32;
+pub const DS4_BTN_CIRCLE_MASK : u8 = 64;
+pub const DS4_BTN_SQUARE_MASK : u8 = 16;
+pub const DS4_BTN_TRIANGLE_MASK : u8 = 128;
+pub const DS4_BTN_L1_MASK : u8 = 1;
+pub const DS4_BTN_L2_MASK : u8 = 4;
+pub const DS4_BTN_L3_MASK : u8 = 64;
+pub const DS4_BTN_R1_MASK : u8 = 2;
+pub const DS4_BTN_R2_MASK : u8 = 8;
+pub const DS4_BTN_R3_MASK : u8 = 128;
+pub const DS4_BTN_SHARE_MASK : u8 = 16;
+pub const DS4_BTN_OPTIONS_MASK : u8 = 32;
+pub const DS4_BTN_TRACKPAD_MASK : u8 = 2;
+pub const DS4_BTN_PS_MASK : u8 = 1;
+
+// Stick axis: 0-255, 128 = center. Normalize to -128..127 with deadzone.
+pub fn stick_normalize(raw: u8) -> i32 {
+    if (raw > 128) {
+        if (raw - 128 <= 8) { return 0; }
+        return raw - 128;
+    }
+    if (raw < 128) {
+        if (128 - raw <= 8) { return 0; }
+        return -(128 - raw);
+    }
+    return 0;
+}
+
+// Trigger: 0-255, already linear, pass through.
+pub fn trigger_normalize(raw: u8) -> u8 {
+    return raw;
+}
+
+// Button: check if mask bit is set in byte. Division/modulo instead of bitwise &.
+pub fn button_pressed(byte: u8, mask: u8) -> bool {
+    if (mask == 0) { return false; }
+    return ((byte / mask) % 2) == 1;
+}
+
+// D-pad hat: 0-7 = direction, 8 = released. Return -1 for released/neutral.
+pub fn dpad_direction(hat: u8) -> i32 {
+    if (hat == 8) { return -1; }
+    return hat;
+}
+
+// Accel: signed raw -> scale to -128..127 (divide by 256, clamp).
+pub fn accel_normalize(raw: i32) -> i32 {
+    if (raw > 32512) { return 127; }
+    if (raw < -32768) { return -128; }
+    return raw / 256;
+}
+
+test stick_center_test {
+    assert stick_normalize(128) == 0;
+    assert stick_normalize(127) == 0;
+    assert stick_normalize(129) == 0;
+    assert stick_normalize(136) == 8;
+    assert stick_normalize(120) == -8;
+}
+
+test stick_range_test {
+    assert stick_normalize(255) == 127;
+    assert stick_normalize(0) == -128;
+    assert stick_normalize(200) == 72;
+    assert stick_normalize(55) == -73;
+}
+
+test trigger_test {
+    assert trigger_normalize(0) == 0;
+    assert trigger_normalize(128) == 128;
+    assert trigger_normalize(255) == 255;
+}
+
+test button_test {
+    assert button_pressed(32, 32) == true;   // cross
+    assert button_pressed(0, 32) == false;
+    assert button_pressed(160, 32) == true;  // cross + triangle (32 + 128)
+    assert button_pressed(160, 128) == true; // triangle
+    assert button_pressed(160, 64) == false; // circle not set
+    assert button_pressed(5, 1) == true;     // L1
+    assert button_pressed(5, 4) == true;     // L2
+    assert button_pressed(5, 2) == false;    // R1 not set
+}
+
+test dpad_test {
+    assert dpad_direction(8) == -1;  // released
+    assert dpad_direction(0) == 0;   // up
+    assert dpad_direction(4) == 4;   // down
+    assert dpad_direction(7) == 7;   // up-left
+    assert dpad_direction(2) == 2;   // right
+}
+
+test accel_test {
+    assert accel_normalize(0) == 0;
+    assert accel_normalize(256) == 1;
+    assert accel_normalize(-256) == -1;
+    assert accel_normalize(32512) == 127;
+    assert accel_normalize(-32768) == -128;
+    assert accel_normalize(40000) == 127;  // clamped
+    assert accel_normalize(-40000) == -128; // clamped
+}
+
+// Real ds4drv report byte layout (input report ID 0x01):
+// buf[1]   = left stick X
+// buf[2]   = left stick Y
+// buf[3]   = right stick X
+// buf[4]   = right stick Y
+// buf[5]   = dpad(lo nibble) + cross/circle/square/triangle(hi bits)
+// buf[6]   = L1/L2/L3/R1/R2/R3/share/options
+// buf[7]   = trackpad/PS + timestamp hi
+// buf[8]   = L2 trigger
+// buf[9]   = R2 trigger
+// buf[13..14] = accel X (S16LE)
+// buf[15..16] = accel Y (S16LE)
+// buf[17..18] = accel Z (S16LE)

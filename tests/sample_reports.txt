@@ -1,0 +1,14 @@
+# Synthetic ds4drv USB HID input reports (protocol-accurate, report ID 0x01)
+# Format: <report_id> <hex byte 1> <hex byte 2> ...  (byte[0] = report ID)
+# Byte offsets (ds4drv.parse_report):
+#   [1..2] left stick X/Y, [3..4] right stick X/Y
+#   [5] dpad(lo nibble)|face buttons(hi), [6] shoulder buttons
+#   [7] trackpad/PS, [8] L2 trigger, [9] R2 trigger
+#   [13..18] accel X/Y/Z (S16LE)
+#
+# Report 1: centered sticks, no buttons, dpad released, no accel
+01 80 80 80 80 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+# Report 2: cross pressed, left stick up (200=72), dpad released, L2=200, accel (512,-256,1024)
+01 80 c8 80 80 28 00 00 c8 32 00 00 00 00 02 00 ff 00 04 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+# Report 3: all face buttons + dpad up, full triggers, accel clamp
+01 80 80 80 80 f0 ff 03 ff ff 00 00 00 00 7f 00 80 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
