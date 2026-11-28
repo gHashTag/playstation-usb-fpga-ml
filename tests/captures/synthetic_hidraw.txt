@@ -1,0 +1,5 @@
+# Synthetic ds4drv USB HID input reports (hidraw hex dump format)
+# Protocol-accurate, report ID 0x01, EXACTLY 31 bytes per report
+01 80 80 80 80 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+01 80 c8 80 80 28 00 00 c8 32 00 00 00 00 02 00 ff 00 04 00 00 00 00 00 00 00 00 00 00 00 00
+01 80 80 80 80 f0 ff 03 ff ff 00 00 00 00 7f 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00

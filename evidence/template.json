@@ -1,0 +1,22 @@
+{
+  "label": "SUSPECT",
+  "source": "synthetic_protocol_accurate",
+  "capture_file": null,
+  "capture_sha256": null,
+  "captured_at": null,
+  "controller": "DS4",
+  "format": null,
+  "reports": 0,
+  "events": 0,
+  "t27_vectors": 0,
+  "vectors": [],
+  "events_json": [],
+  "validation": {
+    "passed": false,
+    "errors": []
+  },
+  "simulation": {
+    "tool": "none",
+    "status": "NOT_RUN"
+  }
+}

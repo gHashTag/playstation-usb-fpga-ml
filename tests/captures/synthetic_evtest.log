@@ -1,0 +1,44 @@
+# Synthetic Linux evtest log for a DualShock 4 (USB, evdev)
+# Protocol-accurate evdev code mapping (linux/input-event-codes.h):
+#   ABS_X(0)/ABS_Y(1)   -> left stick
+#   ABS_RX(3)/ABS_RY(4) -> right stick
+#   ABS_Z(2)            -> L2 trigger   ABS_RZ(5) -> R2 trigger
+#   ABS_HAT0X(16)/ABS_HAT0Y(17) -> d-pad
+#   BTN_SOUTH(304) cross, BTN_EAST(305) circle, BTN_NORTH(307) triangle,
+#   BTN_WEST(308) square, BTN_TL(310) L1, BTN_TR(311) R1,
+#   BTN_TL2(312) L2 btn, BTN_TR2(313) R2 btn, BTN_SELECT(314) share,
+#   BTN_START(315) options, BTN_MODE(316) PS
+# Each EV_SYN/SYN_REPORT closes one report -> one Ds4Event.
+# All captures here are SUSPECT (synthetic, no real hardware).
+
+# Report 1: centered sticks, no buttons, dpad released, triggers 0
+Event: time 1000000.000000, type 3 (EV_ABS), code 0 (ABS_X), value 0
+Event: time 1000000.000100, type 3 (EV_ABS), code 1 (ABS_Y), value 0
+Event: time 1000000.000200, type 3 (EV_ABS), code 3 (ABS_RX), value 0
+Event: time 1000000.000300, type 3 (EV_ABS), code 4 (ABS_RY), value 0
+Event: time 1000000.000400, type 3 (EV_ABS), code 2 (ABS_Z), value 0
+Event: time 1000000.000500, type 3 (EV_ABS), code 5 (ABS_RZ), value 0
+Event: time 1000000.000600, type 3 (EV_ABS), code 16 (ABS_HAT0X), value 0
+Event: time 1000000.000700, type 3 (EV_ABS), code 17 (ABS_HAT0Y), value 0
+Event: time 1000000.000800, type 0 (EV_SYN), code 0 (SYN_REPORT), value 0
+
+# Report 2: cross pressed, left stick up (evdev 18577 -> HID 200 -> 72),
+#           L2=200, R2=50, dpad released
+Event: time 1000001.000000, type 3 (EV_ABS), code 1 (ABS_Y), value 18577
+Event: time 1000001.000100, type 1 (EV_KEY), code 304 (BTN_SOUTH), value 1
+Event: time 1000001.000200, type 3 (EV_ABS), code 2 (ABS_Z), value 200
+Event: time 1000001.000300, type 3 (EV_ABS), code 5 (ABS_RZ), value 50
+Event: time 1000001.000400, type 3 (EV_ABS), code 16 (ABS_HAT0X), value 0
+Event: time 1000001.000500, type 3 (EV_ABS), code 17 (ABS_HAT0Y), value 0
+Event: time 1000001.000600, type 0 (EV_SYN), code 0 (SYN_REPORT), value 0
+
+# Report 3: all face buttons pressed, dpad up (HAT0Y=-1), full triggers
+Event: time 1000002.000000, type 3 (EV_ABS), code 16 (ABS_HAT0X), value 0
+Event: time 1000002.000100, type 3 (EV_ABS), code 17 (ABS_HAT0Y), value -1
+Event: time 1000002.000200, type 1 (EV_KEY), code 304 (BTN_SOUTH), value 1
+Event: time 1000002.000300, type 1 (EV_KEY), code 305 (BTN_EAST), value 1
+Event: time 1000002.000400, type 1 (EV_KEY), code 307 (BTN_NORTH), value 1
+Event: time 1000002.000500, type 1 (EV_KEY), code 308 (BTN_WEST), value 1
+Event: time 1000002.000600, type 3 (EV_ABS), code 2 (ABS_Z), value 255
+Event: time 1000002.000700, type 3 (EV_ABS), code 5 (ABS_RZ), value 255
+Event: time 1000002.000800, type 0 (EV_SYN), code 0 (SYN_REPORT), value 0

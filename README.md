@@ -16,7 +16,11 @@ research only; `t27-lamb-labs` is the t27/FPGA golden-chain portfolio.
 | `specs/ds4_ingest.t27` | `.t27` ingest spec: DS4 HID report normalization (sticks, triggers, buttons, d-pad, accel) with 6 non-vacuous test blocks |
 | `host/ps4_bridge.py` | Host-side bridge: parses ds4drv USB HID reports → normalized `Ds4Event` → `.t27` vectors / JSON |
 | `tests/test_ds4_ingest.py` | Verification: normalization math vs spec expectations, full-report parsing, spec non-vacuity, CLI smoke test |
-| `tests/sample_reports.txt` | Synthetic but protocol-accurate ds4drv USB input reports (3 cases) |
+|| `tests/sample_reports.txt` | Synthetic but protocol-accurate ds4drv USB input reports (3 cases) ||
+|| `tests/test_capture_formats.py` | Verification of all four capture formats (hidraw, evtest, usb_sniffer, ds4drv hex) against synthetic protocol-accurate captures in `tests/captures/` ||
+|| `tests/test_dry_run.py` | Dry-run pipeline: capture file → normalized events → `.t27` vectors → SUSPECT-labelled validation report ||
+|| `evidence/template.json` | Evidence envelope template: capture SHA256, timestamp, source, label (SUSPECT until real hardware) ||
+|| `DESIGN_NOTE_t27c_lite_extension.md` | Design note: minimal `t27c_lite.py` extension for ingest specs (design only; `t27c_lite.py` not modified) ||
 
 ## Phase 2 status: done
 
@@ -26,9 +30,35 @@ Host-side input via ds4drv → t27 pipeline:
 - `host/ps4_bridge.py` parses raw ds4drv HID reports (byte offsets per `chrippa/ds4drv#parse_report`) and emits `.t27`-compatible vector lines or JSON.
 - `tests/test_ds4_ingest.py` verifies normalization against spec expectations and runs the CLI end-to-end: `PASS` (43 checks).
 
-```
+```bash
 $ python3 tests/test_ds4_ingest.py
 PASS: all checks passed
+```
+
+## Phase 2.5 status: done (without hardware)
+
+The pipeline is hardware-ready; every path is exercised with synthetic protocol-accurate captures and labelled **SUSPECT** — nothing claims `MEASURED` until a real DualShock is captured on Linux + evdev.
+
+- `docs/CAPTURE_FORMATS.md` documents the four accepted capture formats: `hidraw` hex dump, `evtest` evdev log, `usb_sniffer` JSON-lines, `ds4drv` synthetic hex. Format is auto-detected from file content.
+- `host/ps4_bridge.py` `dry_run()` runs capture file → normalized events → `.t27` vectors → validation report (evidence envelope with `capture_sha256`, `captured_at`, `label`, `validation.passed`, `simulation.status=NOT_RUN`).
+- `tests/test_capture_formats.py` verifies all four formats produce correct normalized events.
+- `tests/test_dry_run.py` verifies the dry-run pipeline: vector count == event count, 24 fields per vector, validation passes, label stays `SUSPECT`, simulation stays `NOT_RUN`.
+- `evidence/template.json` is the evidence envelope template filled by every dry-run.
+- `DESIGN_NOTE_t27c_lite_extension.md` designs the minimal `t27c_lite.py` extension for ingest specs (not implemented yet; `t27c_lite.py` untouched, golden specs unbroken).
+
+```bash
+$ python3 tests/test_ds4_ingest.py
+PASS: all checks passed
+$ python3 tests/test_capture_formats.py
+PASS: all capture-format checks passed
+$ python3 tests/test_dry_run.py
+PASS: all dry-run checks passed
+```
+
+Example dry run:
+```bash
+python3 host/ps4_bridge.py tests/captures/synthetic_hidraw.txt \
+  --vectors /tmp/out.vec --json /tmp/out.json --report /tmp/report.json
 ```
 
 ## What's blocked / not yet done
